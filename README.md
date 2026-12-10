@@ -48,6 +48,7 @@ Search **"SFTP/SSH Client — Local Sync for AI Agents"** in the VS Code Extensi
 | `SFTP/SSH: Download Workspace` | Pull a connection's whole remote folder locally |
 | `SFTP/SSH: Sync Now (Upload Changes)` | Upload everything changed locally since the last sync |
 | `SFTP/SSH: Toggle Auto-Sync` | Turn upload-on-save on/off for a connection |
+| `SFTP/SSH: Pause Transfer` / `Resume Transfer` | Pause or resume work after files already in progress finish |
 | `SFTP/SSH: Disconnect` | Close the active connection |
 | `SFTP/SSH: Upload This File/Folder` / `Download Latest From Server` | Right-click (or editor tab context menu) actions scoped to one file/folder |
 | `SFTP/SSH: Mark as Synced (No Transfer)` | Re-establish tracking for a file/folder without transferring anything — useful after changing a connection's Remote Path |
@@ -62,7 +63,7 @@ Before overwriting a file in either direction, the extension checks whether it c
 
 ## Settings
 
-All connection options (host, auth, paths, sync mode) live in **Manage Connections** — there are no separate global settings to configure.
+Use **Manage Connections** to configure connection paths, sync mode, and ignore patterns. Recursive syncs skip `.git` and `node_modules` by default. Enable `sftpSsh.verboseLogging` in VS Code Settings to see per-file transfer activity in **SFTP/SSH: Open Log**.
 
 ## Development
 

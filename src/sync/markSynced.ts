@@ -1,8 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { SFTPWrapper } from 'ssh2';
 import { ConnectionConfig } from '../connections/connectionConfig';
-import { listRemoteTree, statRemote } from '../ssh/sftpService';
+import { ResilientSftp, listRemoteTree, statRemote } from '../ssh/sftpService';
 import { SyncManifestStore, StatEntry } from './syncManifest';
 
 export interface MarkSyncedResult {
@@ -28,7 +27,7 @@ function localStatEntry(localFilePath: string): StatEntry {
  * missing locally is left alone (still needs an actual download).
  */
 export async function markRemotePathSynced(
-  sftp: SFTPWrapper,
+  resilientSftp: ResilientSftp,
   conn: ConnectionConfig,
   remoteTargetPath: string,
   manifestStore: SyncManifestStore,
@@ -37,7 +36,7 @@ export async function markRemotePathSynced(
   const skippedNoLocalCounterpart: string[] = [];
   let marked = 0;
 
-  const targetStat = await statRemote(sftp, remoteTargetPath);
+  const targetStat = await resilientSftp.run((sftp) => statRemote(sftp, remoteTargetPath));
   const isDirectory = (targetStat.mode & 0o170000) === 0o040000;
 
   const markOne = (remoteFilePath: string, remoteStat: StatEntry): void => {
@@ -57,7 +56,7 @@ export async function markRemotePathSynced(
     return { marked, skippedNoLocalCounterpart };
   }
 
-  const remoteFiles = await listRemoteTree(sftp, remoteTargetPath);
+  const remoteFiles = await listRemoteTree(resilientSftp, remoteTargetPath);
   const subDirRelativePaths: string[] = [];
   for (const remoteFile of remoteFiles) {
     if (remoteFile.isDirectory) {

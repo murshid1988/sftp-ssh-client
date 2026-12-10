@@ -5,9 +5,6 @@ import { SecretStore } from './secretStore';
 import { buildConnectConfig, connect } from '../ssh/sshClient';
 import { getSftp } from '../ssh/sftpService';
 
-/** Long-running transfers (download/upload/sync) get more headroom than quick browse/test operations. */
-export const TRANSFER_TIMEOUT_MS = 20 * 60 * 1000;
-
 export class ConnectionManager {
   private readonly clients = new Map<string, Client>();
   private readonly sftpSessions = new Map<string, SFTPWrapper>();
@@ -28,9 +25,11 @@ export class ConnectionManager {
    * (rare, but happens on flaky connections), the queue would otherwise
    * wait forever. A timeout resets the connection and unblocks it instead.
    */
-  async runExclusive<T>(connectionId: string, operation: () => Promise<T>, timeoutMs = 45000): Promise<T> {
+  async runExclusive<T>(connectionId: string, operation: () => Promise<T>, timeoutMs: number | null = 45000): Promise<T> {
     const previous = this.operationQueues.get(connectionId) ?? Promise.resolve();
-    const run = () => this.withTimeout(connectionId, operation(), timeoutMs);
+    // Transfers enforce deadlines per request, keeping the queue locked until
+    // in-flight work and manifest writes finish, even after cancellation.
+    const run = () => timeoutMs === null ? operation() : this.withTimeout(connectionId, operation(), timeoutMs);
     const settle = previous.then(run, run);
     this.operationQueues.set(
       connectionId,
@@ -91,16 +90,16 @@ export class ConnectionManager {
     });
 
     const client = await connect(connectConfig);
-    client.on('close', () => {
+    const clearClient = () => {
+      if (this.clients.get(conn.id) !== client) {
+        return;
+      }
       this.clients.delete(conn.id);
       this.sftpSessions.delete(conn.id);
       this.stateEmitter.fire();
-    });
-    client.on('error', () => {
-      this.clients.delete(conn.id);
-      this.sftpSessions.delete(conn.id);
-      this.stateEmitter.fire();
-    });
+    };
+    client.on('close', clearClient);
+    client.on('error', clearClient);
     this.clients.set(conn.id, client);
     this.stateEmitter.fire();
     return client;
@@ -118,7 +117,15 @@ export class ConnectionManager {
     }
     const client = await this.getClient(conn);
     const sftp = await getSftp(client);
-    sftp.on('close', () => this.sftpSessions.delete(conn.id));
+    if (this.clients.get(conn.id) !== client) {
+      sftp.end();
+      throw new Error('SSH connection closed while opening SFTP.');
+    }
+    sftp.on('close', () => {
+      if (this.sftpSessions.get(conn.id) === sftp) {
+        this.sftpSessions.delete(conn.id);
+      }
+    });
     this.sftpSessions.set(conn.id, sftp);
     return sftp;
   }

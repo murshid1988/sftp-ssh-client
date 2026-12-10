@@ -4,7 +4,7 @@ import { ConnectionConfig } from '../connections/connectionConfig';
 import { SyncManifestStore } from './syncManifest';
 import { uploadChanges } from './uploadChanges';
 import { SyncingTracker } from './syncingTracker';
-import { TRANSFER_TIMEOUT_MS } from '../connections/connectionManager';
+import { createResilientSftp } from '../ssh/sftpService';
 
 interface WatcherHandle {
   fsWatcher: vscode.FileSystemWatcher;
@@ -19,7 +19,8 @@ export class AutoSyncManager {
     private readonly getSftp: (conn: ConnectionConfig) => Promise<SFTPWrapper>,
     private readonly log: (message: string) => void,
     private readonly syncingTracker: SyncingTracker,
-    private readonly runExclusive: <T>(connectionId: string, operation: () => Promise<T>, timeoutMs?: number) => Promise<T>,
+    private readonly runExclusive: <T>(connectionId: string, operation: () => Promise<T>) => Promise<T>,
+    private readonly reconnectSftp: (conn: ConnectionConfig) => Promise<SFTPWrapper>,
   ) {}
 
   isActive(connectionId: string): boolean {
@@ -74,16 +75,18 @@ export class AutoSyncManager {
     await this.runExclusive(
       conn.id,
       async () => {
-        const sftp = await this.getSftp(conn);
-        const result = await uploadChanges(sftp, conn, this.manifestStore, this.syncingTracker);
-        if (result.uploaded > 0 || result.downloadedInstead.length > 0 || result.skippedConflicts.length > 0) {
+        const resilientSftp = createResilientSftp(
+          () => this.getSftp(conn),
+          () => this.reconnectSftp(conn),
+        );
+        const result = await uploadChanges(resilientSftp, conn, this.manifestStore, this.syncingTracker, undefined, this.log);
+        if (result.uploaded || result.downloadedInstead.length || result.skippedConflicts.length || result.failed.length) {
           this.log(
             `Auto-sync: "${conn.id}" — ${result.uploaded} uploaded, ` +
-              `${result.downloadedInstead.length} pulled from server instead, ${result.skippedConflicts.length} skipped.`,
+              `${result.downloadedInstead.length} pulled from server instead, ${result.skippedConflicts.length} skipped, ${result.failed.length} failed.`,
           );
         }
       },
-      TRANSFER_TIMEOUT_MS,
     );
   }
 }

@@ -2,7 +2,7 @@
   "name": "sftp-ssh-client",
   "displayName": "SFTP/SSH Client — Local Sync for AI Agents",
   "description": "Sync remote SFTP/SSH projects to a local folder so AI coding agents can work on them, then push changes back. Fully configurable from the Settings UI — no JSON editing.",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "publisher": "murshid-ahmed",
   "license": "MIT",
   "icon": "resources/icon.png",
@@ -41,6 +41,11 @@
     "configuration": {
       "title": "SFTP/SSH Client",
       "properties": {
+        "sftpSsh.verboseLogging": {
+          "type": "boolean",
+          "default": false,
+          "description": "Log every file/folder transferred to the SFTP/SSH Client output channel (SFTP/SSH: Open Log). Useful for diagnosing a stalled or slow transfer; off by default since it's noisy for large folders."
+        },
         "sftpSsh.connections": {
           "type": "array",
           "default": [],
@@ -113,6 +118,17 @@
                 ],
                 "default": "manual",
                 "description": "How this connection stays in sync."
+              },
+              "ignorePatterns": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": [
+                  "node_modules",
+                  ".git"
+                ],
+                "markdownDescription": "Folder/file names skipped during download and upload (e.g. `node_modules`, `.git`, `*.log`). `*` matches any characters."
               }
             }
           }
@@ -178,6 +194,16 @@
         "command": "sftpSsh.downloadFile",
         "title": "SFTP/SSH: Download Latest From Server",
         "icon": "$(cloud-download)"
+      },
+      {
+        "command": "sftpSsh.pauseTransfer",
+        "title": "SFTP/SSH: Pause Transfer",
+        "icon": "$(debug-pause)"
+      },
+      {
+        "command": "sftpSsh.resumeTransfer",
+        "title": "SFTP/SSH: Resume Transfer",
+        "icon": "$(debug-continue)"
       },
       {
         "command": "sftpSsh.openLog",

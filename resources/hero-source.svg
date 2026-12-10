@@ -5,7 +5,7 @@
       <stop offset="100%" stop-color="#0b1a33"/>
     </linearGradient>
     <linearGradient id="titleGrad1" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#5eead4"/>
+      <stop offset="0%" stop-color="#22d3ee"/>
       <stop offset="100%" stop-color="#38bdf8"/>
     </linearGradient>
     <linearGradient id="titleGrad2" x1="0" y1="0" x2="1" y2="0">
@@ -47,8 +47,8 @@
   <g font-family="Helvetica, Arial, sans-serif">
     <!-- 1 -->
     <g transform="translate(54,430)">
-      <rect width="52" height="52" rx="14" fill="#0f3b34"/>
-      <path d="M14 26 a12 12 0 1 1 3 8 M14 26 l0 -8 l8 0 M38 26 a12 12 0 1 1 -3 -8 M38 26 l0 8 l-8 0" fill="none" stroke="#5eead4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect width="52" height="52" rx="14" fill="#152a52"/>
+      <path d="M14 26 a12 12 0 1 1 3 8 M14 26 l0 -8 l8 0 M38 26 a12 12 0 1 1 -3 -8 M38 26 l0 8 l-8 0" fill="none" stroke="#22d3ee" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
       <text x="70" y="21" font-size="21" font-weight="700" fill="#f1f5f9">Two-Way Sync</text>
       <text x="70" y="44" font-size="16" fill="#93a3b8">Keep local and remote files in sync</text>
     </g>
@@ -71,8 +71,8 @@
     </g>
     <!-- 4 -->
     <g transform="translate(54,640)">
-      <rect width="52" height="52" rx="14" fill="#3a2a10"/>
-      <path d="M16 34 a8 8 0 0 1 1 -16 a10 10 0 0 1 19 3 a7 7 0 0 1 -2 13 z" fill="none" stroke="#fbbf24" stroke-width="3" stroke-linejoin="round"/>
+      <rect width="52" height="52" rx="14" fill="#241243"/>
+      <path d="M16 34 a8 8 0 0 1 1 -16 a10 10 0 0 1 19 3 a7 7 0 0 1 -2 13 z" fill="none" stroke="#a78bfa" stroke-width="3" stroke-linejoin="round"/>
       <text x="70" y="21" font-size="21" font-weight="700" fill="#f1f5f9">Works Anywhere</text>
       <text x="70" y="44" font-size="16" fill="#93a3b8">No agent install required on the server</text>
     </g>
@@ -90,7 +90,7 @@
     </g>
     <g transform="translate(258,742)">
       <rect width="96" height="40" rx="20" fill="#0f172a" stroke="#334155"/>
-      <text x="48" y="26" text-anchor="middle" fill="#5eead4">Sync</text>
+      <text x="48" y="26" text-anchor="middle" fill="#22d3ee">Sync</text>
     </g>
     <g transform="translate(364,742)">
       <rect width="180" height="40" rx="20" fill="#0f172a" stroke="#334155"/>

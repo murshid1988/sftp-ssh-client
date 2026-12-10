@@ -17,7 +17,7 @@ export function countPendingUploads(conn: ConnectionConfig, manifestStore: SyncM
   }
   const manifest = manifestStore.get(conn.id);
   let count = 0;
-  for (const localFilePath of walkLocalFiles(conn.localPath)) {
+  for (const localFilePath of walkLocalFiles(conn.localPath, conn.ignorePatterns)) {
     const relativePath = path.relative(conn.localPath, localFilePath).split(path.sep).join('/');
     const stat = fs.statSync(localFilePath);
     const localEntry = { size: stat.size, mtimeMs: Math.floor(stat.mtimeMs / 1000) * 1000 };

@@ -23,7 +23,11 @@ export function activate(context: vscode.ExtensionContext): void {
     (conn) => connectionManager.getSftp(conn),
     (msg) => output.appendLine(msg),
     syncingTracker,
-    (id, op) => connectionManager.runExclusive(id, op),
+    (id, op) => connectionManager.runExclusive(id, op, null),
+    (conn) => {
+      connectionManager.disconnect(conn.id);
+      return connectionManager.getSftp(conn);
+    },
   );
 
   const treeProvider = new ConnectionsTreeProvider(connectionManager, autoSyncManager, manifestStore, syncingTracker);

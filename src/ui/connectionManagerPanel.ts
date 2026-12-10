@@ -146,6 +146,9 @@ export class ConnectionManagerPanel {
   .status.err { color: var(--vscode-testing-iconFailed, #f44336); }
   .toolbar { margin: 16px 0; display: flex; gap: 8px; }
   .row-actions { display: flex; gap: 8px; }
+  .ignore-checks { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 8px; }
+  .checkbox-label { display: flex; align-items: center; gap: 5px; font-size: 12px; width: auto; }
+  .checkbox-label input { width: auto; }
 </style>
 </head>
 <body>
@@ -172,6 +175,20 @@ export class ConnectionManagerPanel {
 
     function textHtml(idx, key, value, placeholder) {
       return \`<input data-idx="\${idx}" data-key="\${key}" type="text" value="\${esc(value)}" placeholder="\${placeholder ?? ''}" />\`;
+    }
+
+    const COMMON_IGNORE_PATTERNS = ['node_modules', '.git', 'vendor', '.DS_Store'];
+
+    function extraIgnorePatterns(patterns) {
+      return patterns.filter((p) => !COMMON_IGNORE_PATTERNS.includes(p)).join(', ');
+    }
+
+    function commonIgnoresHtml(idx, patterns) {
+      return \`<div class="ignore-checks">\${COMMON_IGNORE_PATTERNS.map((p) => \`
+        <label class="checkbox-label">
+          <input type="checkbox" data-ignore-idx="\${idx}" data-ignore-pattern="\${p}" \${patterns.includes(p) ? 'checked' : ''} />
+          \${p}
+        </label>\`).join('')}</div>\`;
     }
 
     function cardHtml(c, idx) {
@@ -227,6 +244,11 @@ export class ConnectionManagerPanel {
             <div class="field"><label>Port</label>\${textHtml(idx, 'port', c.port ?? 22)}</div>
             <div class="field"><label>Sync Mode</label>\${selectHtml(idx, 'syncMode', c.syncMode ?? 'manual', ['manual', 'auto'], ['Manual (I click Sync)', 'Auto (uploads as I save)'])}</div>
           </div>
+          <div class="field">
+            <label>Skip these during download/upload</label>
+            \${commonIgnoresHtml(idx, c.ignorePatterns ?? [])}
+            \${textHtml(idx, 'ignorePatternsExtra', extraIgnorePatterns(c.ignorePatterns ?? []), 'Additional patterns, comma-separated (e.g. *.log, vendor)')}
+          </div>
         </details>
         <div class="status" id="status-\${idx}"></div>
       </div>\`;
@@ -236,15 +258,24 @@ export class ConnectionManagerPanel {
       const container = document.getElementById('cards');
       container.innerHTML = connections.map(cardHtml).join('') || '<p style="opacity:0.7">No connections yet — click "Add Connection" to create one.</p>';
 
-      container.querySelectorAll('input, select').forEach((el) => {
+      container.querySelectorAll('input[data-key], select[data-key]').forEach((el) => {
         el.addEventListener('change', (e) => {
           const idx = Number(e.target.dataset.idx);
           const key = e.target.dataset.key;
+          if (key === 'ignorePatternsExtra') {
+            updateIgnorePatterns(idx);
+            return;
+          }
           const value = key === 'port' ? Number(e.target.value) : e.target.value;
           connections[idx][key] = value;
           if (key === 'authType' || key === 'host') {
             render();
           }
+        });
+      });
+      container.querySelectorAll('input[data-ignore-pattern]').forEach((el) => {
+        el.addEventListener('change', (e) => {
+          updateIgnorePatterns(Number(e.target.dataset.ignoreIdx));
         });
       });
       container.querySelectorAll('button[data-action="remove"]').forEach((btn) => {
@@ -274,8 +305,15 @@ export class ConnectionManagerPanel {
       });
     }
 
+    function updateIgnorePatterns(idx) {
+      const checked = Array.from(document.querySelectorAll(\`input[data-ignore-idx="\${idx}"]:checked\`)).map((el) => el.dataset.ignorePattern);
+      const extraInput = document.querySelector(\`input[data-key="ignorePatternsExtra"][data-idx="\${idx}"]\`);
+      const extra = (extraInput ? extraInput.value : '').split(',').map((p) => p.trim()).filter(Boolean);
+      connections[idx].ignorePatterns = [...checked, ...extra];
+    }
+
     document.getElementById('addRow').addEventListener('click', () => {
-      connections.push({ id: '', host: '', port: 22, username: '', authType: 'password', remotePath: '', localPath: '', syncMode: 'manual' });
+      connections.push({ id: '', host: '', port: 22, username: '', authType: 'password', remotePath: '', localPath: '', syncMode: 'manual', ignorePatterns: ['node_modules', '.git'] });
       render();
     });
 

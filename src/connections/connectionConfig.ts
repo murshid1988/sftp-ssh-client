@@ -14,7 +14,11 @@ export interface ConnectionConfig {
   remotePath: string;
   localPath: string;
   syncMode: SyncMode;
+  /** Folder/file names or glob patterns (e.g. "node_modules", "*.log") skipped during download and upload. */
+  ignorePatterns?: string[];
 }
+
+export const DEFAULT_IGNORE_PATTERNS = ['node_modules', '.git'];
 
 export function getConnections(): ConnectionConfig[] {
   const raw = vscode.workspace.getConfiguration('sftpSsh').get<Partial<ConnectionConfig>[]>('connections', []);
@@ -28,6 +32,7 @@ export function getConnections(): ConnectionConfig[] {
     remotePath: c.remotePath ?? '',
     localPath: c.localPath ?? '',
     syncMode: c.syncMode ?? 'manual',
+    ignorePatterns: c.ignorePatterns ?? DEFAULT_IGNORE_PATTERNS,
   }));
 }
 

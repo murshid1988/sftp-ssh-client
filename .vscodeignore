@@ -6,6 +6,8 @@ out/**
 .claude/**
 resources/marketplace-icon-source.svg
 resources/hero-source.svg
+resources/icon-source-1254.png
+images/*.bak
 images/README.md
 *.vsix
 *.map
